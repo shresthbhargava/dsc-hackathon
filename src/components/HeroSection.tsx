@@ -1,25 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Sparkles,
-  Flame,
-  Clock,
-  ArrowRight,
-  ShieldCheck,
-  Send,
-  Ticket,
-  Users,
-  Award,
-  Layers,
-  ChevronRight,
-  BrainCircuit,
-  Blocks,
-  ShieldAlert,
-  Activity,
-  Cpu,
-  Zap,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ArrowRight } from 'lucide-react';
+import { motion } from 'motion/react';
 import { HackathonStats, TrackType } from '../types';
 import { HACKATHON_TRACKS } from '../data/mockData';
+import { OriginSun } from './OriginSun';
+import { OriginLogo } from './OriginLogo';
+import { SponsorsSection } from './SponsorsSection';
 
 interface HeroSectionProps {
   stats: HackathonStats;
@@ -32,258 +19,306 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onNavigate,
   onSelectTrack,
 }) => {
-  // 24-hour countdown timer simulation
-  const [timeLeft, setTimeLeft] = useState({
-    hours: 17,
-    minutes: 34,
-    seconds: 22,
-  });
+  const heroRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
 
+  // GSAP entrance animations
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev.seconds > 0) {
-          return { ...prev, seconds: prev.seconds - 1 };
-        } else if (prev.minutes > 0) {
-          return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
-        } else if (prev.hours > 0) {
-          return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        }
-        return prev;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
+    if (!heroRef.current) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+
+      tl.fromTo(
+        '.gsap-title-word',
+        { y: 50, opacity: 0 },
+        { y: 0, opacity: 1, duration: 1.2, stagger: 0.15 }
+      )
+        .fromTo(
+          '.gsap-tagline',
+          { y: 30, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8 },
+          '-=0.5'
+        )
+        .fromTo(
+          '.gsap-cta',
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.6, stagger: 0.1 },
+          '-=0.3'
+        )
+        .fromTo(
+          '.gsap-hero-photo',
+          { scale: 1.05, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 1.2, ease: 'power2.out' },
+          '-=0.8'
+        )
+        .fromTo(
+          '.gsap-stat-item',
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, stagger: 0.08 },
+          '-=0.4'
+        );
+    }, heroRef);
+
+    return () => ctx.revert();
   }, []);
 
+  // GSAP count animations
+  useEffect(() => {
+    if (!statsRef.current) return;
+
+    const counters = statsRef.current.querySelectorAll('[data-count]');
+    counters.forEach((el) => {
+      const target = parseInt(el.getAttribute('data-count') || '0', 10);
+      gsap.fromTo(
+        el,
+        { innerText: 0 },
+        {
+          innerText: target,
+          duration: 2,
+          delay: 0.8,
+          ease: 'power2.out',
+          snap: { innerText: 1 },
+          onUpdate: function () {
+            const val = Math.round(gsap.getProperty(el, 'innerText') as number);
+            el.textContent = val.toLocaleString();
+          },
+        }
+      );
+    });
+  }, [stats]);
+
+  const statItems = [
+    { value: stats.totalParticipants || 200, suffix: '+', label: 'Hackers' },
+    { value: 24, suffix: '', label: 'Hours' },
+    { value: 150000, suffix: '', label: 'In Prizes (₹)', prefix: '₹' },
+    { value: 6, suffix: '', label: 'Tracks' },
+  ];
+
   return (
-    <div className="relative overflow-hidden pb-16">
-      {/* Ambient background glow & grid */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[650px] pointer-events-none opacity-30">
-        <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-        <div className="absolute top-20 right-1/4 w-96 h-96 bg-teal-500/10 rounded-full blur-[140px]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+    <div id="hero" ref={heroRef} className="relative min-h-screen flex flex-col pt-16 bg-black overflow-x-hidden">
+      
+      {/* Sun positioned near the top, behind title, fully visible */}
+      <div className="absolute top-0 left-0 right-0 h-[600px] sm:h-[750px] md:h-[850px] z-0 overflow-hidden flex items-center justify-center">
+        <OriginSun />
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-14">
-        {/* Top badge */}
-        <div className="flex justify-center mb-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-xs font-mono shadow-inner">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="font-bold tracking-wide">DATA SCIENCE CLUB</span>
-            <span className="text-emerald-500">•</span>
-            <span>VIT BHOPAL CAMPUS & ONLINE</span>
-          </div>
+      {/* Centered Hero Content */}
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 w-full z-10 relative flex flex-col items-center justify-center pt-12 md:pt-20 text-center">
+        
+        {/* Label */}
+        <div className="gsap-title-word mb-6">
+          <span className="text-[11px] font-mono font-bold text-[#FF5F00] tracking-widest uppercase bg-black border-2 border-[#FF5F00] py-1 px-4 inline-block shadow-[2px_2px_0px_#000]">
+            Data Science Club · VIT Bhopal University
+          </span>
         </div>
 
-        {/* Hero Title & Pitch */}
-        <div className="text-center max-w-4xl mx-auto mb-10">
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif font-bold tracking-tight text-white mb-6 leading-[1.1]">
-            ORIGIN <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent italic">OVERNIGHT</span>
-            <span className="block text-2xl sm:text-4xl lg:text-5xl mt-3 text-zinc-300 font-sans font-semibold tracking-normal">
-              24-Hour Crucible of Innovation
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed font-normal">
-            The flagship overnight hackathon where elite builders, data scientists, and creators assemble to develop transformative AI, Web3, and DeepTech solutions from scratch.
-          </p>
+        {/* Custom Distressed Logo with solar flare behind 'O' */}
+        <div className="gsap-title-word flex justify-center mb-6">
+          <OriginLogo size="lg" />
         </div>
 
-        {/* 24-Hour Live Countdown Banner */}
-        <div className="max-w-3xl mx-auto mb-12 p-1 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-white/10 to-teal-500/20 shadow-2xl">
-          <div className="bg-[#111114] rounded-[15px] p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-6 border border-white/10">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <Clock className="w-6 h-6 animate-spin" style={{ animationDuration: '10s' }} />
-              </div>
-              <div>
-                <div className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-                  <span>HACKING PHASE IN PROGRESS</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                </div>
-                <div className="text-sm text-zinc-300 font-medium">
-                  Time Remaining until Final Code Freeze
-                </div>
-              </div>
-            </div>
-
-            {/* Timer Digits */}
-            <div className="flex items-center gap-2 sm:gap-3 font-mono">
-              <div className="bg-[#18181b] border border-white/10 px-3.5 py-2 rounded-xl text-center min-w-[62px]">
-                <span className="block text-2xl sm:text-3xl font-extrabold text-white">
-                  {String(timeLeft.hours).padStart(2, '0')}
-                </span>
-                <span className="text-[10px] text-zinc-500 uppercase">Hours</span>
-              </div>
-              <span className="text-2xl font-bold text-emerald-400">:</span>
-              <div className="bg-[#18181b] border border-white/10 px-3.5 py-2 rounded-xl text-center min-w-[62px]">
-                <span className="block text-2xl sm:text-3xl font-extrabold text-white">
-                  {String(timeLeft.minutes).padStart(2, '0')}
-                </span>
-                <span className="text-[10px] text-zinc-500 uppercase">Mins</span>
-              </div>
-              <span className="text-2xl font-bold text-emerald-400">:</span>
-              <div className="bg-[#18181b] border border-emerald-500/30 px-3.5 py-2 rounded-xl text-center min-w-[62px]">
-                <span className="block text-2xl sm:text-3xl font-extrabold text-emerald-400">
-                  {String(timeLeft.seconds).padStart(2, '0')}
-                </span>
-                <span className="text-[10px] text-zinc-500 uppercase">Secs</span>
-              </div>
-            </div>
-          </div>
+        {/* Subtitle headings */}
+        <div className="gsap-title-word mb-8 space-y-2">
+          <h2 
+            className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-wider text-[#FF5F00]"
+            style={{ fontFamily: 'var(--font-subheading)', textShadow: '2px 2px 0px #000' }}
+          >
+            OVERNIGHT HACKATHON
+          </h2>
         </div>
 
-        {/* Primary Call-to-actions */}
-        <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
+        {/* Tagline description in soft orange */}
+        <p className="gsap-tagline text-sm sm:text-base md:text-lg text-[#FFC599] max-w-xl leading-relaxed font-body font-bold bg-black/65 p-5 border-3 border-[#FF5F00] shadow-[4px_4px_0px_#000] mb-8">
+          24 hours. One venue. Build something extraordinary from scratch — 
+          AI, Web3, FinTech, HealthTech, IoT, or Open Innovation.
+        </p>
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap justify-center items-center gap-5 mb-16">
           <button
-            id="hero-btn-register-team"
             onClick={() => onNavigate('register')}
-            className="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm sm:text-base flex items-center gap-2.5 shadow-lg shadow-emerald-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+            className="gsap-cta btn-comic-primary px-8 py-3.5"
           >
-            <Sparkles className="w-4 h-4" />
-            Register Team
-            <ArrowRight className="w-4 h-4" />
+            Register Your Team
+            <ArrowRight className="w-4 h-4 text-black" />
           </button>
 
           <button
-            id="hero-btn-my-pass"
-            onClick={() => onNavigate('team')}
-            className="px-6 py-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-emerald-500/40 text-zinc-200 font-semibold text-sm sm:text-base flex items-center gap-2.5 shadow-md transition-all cursor-pointer"
+            onClick={() => onNavigate('schedule')}
+            className="gsap-cta btn-comic-outline px-8 py-3.5"
           >
-            <Ticket className="w-4 h-4 text-emerald-400" />
-            View Digital ID Pass
-          </button>
-
-          <button
-            id="hero-btn-submit-project"
-            onClick={() => onNavigate('submit')}
-            className="px-6 py-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-teal-500/40 text-zinc-200 font-semibold text-sm sm:text-base flex items-center gap-2.5 shadow-md transition-all cursor-pointer"
-          >
-            <Send className="w-4 h-4 text-teal-400" />
-            Submit Project Details
+            View Schedule
           </button>
         </div>
 
-        {/* Live Metrics Bento */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-5xl mx-auto mb-16">
-          <div className="bg-[#111114] border border-white/10 p-5 rounded-2xl">
-            <div className="flex items-center justify-between text-zinc-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Registered Teams</span>
-              <Users className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-              {stats.totalTeams}
-            </div>
-            <p className="text-[11px] text-zinc-500 mt-1">
-              Across 6 major innovation tracks
-            </p>
-          </div>
-
-          <div className="bg-[#111114] border border-white/10 p-5 rounded-2xl">
-            <div className="flex items-center justify-between text-zinc-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Verified Badges</span>
-              <ShieldCheck className="w-4 h-4 text-teal-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-teal-400 font-mono">
-              {stats.verifiedTeams}
-            </div>
-            <p className="text-[11px] text-zinc-500 mt-1">
-              Payment confirmed & gate-ready
-            </p>
-          </div>
-
-          <div className="bg-[#111114] border border-white/10 p-5 rounded-2xl">
-            <div className="flex items-center justify-between text-zinc-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Total Hackers</span>
-              <Flame className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-amber-300 font-mono">
-              {stats.totalParticipants}
-            </div>
-            <p className="text-[11px] text-zinc-500 mt-1">
-              Active student innovators
-            </p>
-          </div>
-
-          <div className="bg-[#111114] border border-white/10 p-5 rounded-2xl">
-            <div className="flex items-center justify-between text-zinc-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Prize Pool</span>
-              <Award className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono">
-              ₹1,50,000+
-            </div>
-            <p className="text-[11px] text-zinc-500 mt-1">
-              Cash, cloud credits & internships
-            </p>
+        {/* Widescreen trailer banner */}
+        <div className="gsap-hero-photo relative overflow-hidden w-full max-w-4xl aspect-[21/9] border-4 border-[#FF5F00] shadow-[8px_8px_0px_#000] mb-16">
+          <img
+            src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1200&q=80"
+            alt="Hackers collaborating at a workspace"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute bottom-0 left-0 right-0 p-4 bg-black border-t-3 border-[#FF5F00]">
+            <span className="text-[11px] font-mono text-[#FFC599] uppercase tracking-wider font-extrabold">
+              Auditorium AB02 · VIT Bhopal Campus Check-in
+            </span>
           </div>
         </div>
 
-        {/* Hackathon Tracks Grid */}
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 pb-4 border-b border-white/10 gap-4">
-            <div>
-              <div className="text-xs font-mono text-emerald-400 uppercase tracking-wider font-semibold mb-1">
-                Domain Tracks
+        {/* Stats strip in black/orange */}
+        <div ref={statsRef} className="grid grid-cols-2 md:grid-cols-4 border-3 border-[#FF5F00] w-full max-w-4xl bg-[#0D0E12] shadow-[6px_6px_0px_#000] mb-24">
+          {statItems.map((item, i) => (
+            <div
+              key={i}
+              className="gsap-stat-item py-6 px-4 md:px-6 border-r-3 border-[#FF5F00] last:border-r-0 flex flex-col justify-center text-center"
+            >
+              <div
+                className="text-3xl md:text-5xl font-extrabold tracking-tight text-[#FF5F00]"
+                style={{ fontFamily: 'var(--font-subheading)', textShadow: '2px 2px 0px #000' }}
+              >
+                {item.prefix && <span>{item.prefix}</span>}
+                <span data-count={item.value}>0</span>
+                {item.suffix && <span>{item.suffix}</span>}
               </div>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white">
-                Choose Your Innovation Arena
+              <div className="text-[11px] text-neutral-400 mt-1.5 font-mono uppercase tracking-wider font-bold">
+                {item.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Sponsors Section — Placed before Choose your arena */}
+      <SponsorsSection />
+
+      {/* Normal grid layout for innovation tracks (no horizontal scrolls) */}
+      <div id="tracks-section" className="py-24 border-t-3 border-[#FF5F00] bg-black relative z-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          {/* Header */}
+          <div className="mb-16 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <span className="text-[13px] font-mono text-[#FF5F00] uppercase tracking-wider block mb-2 font-bold">
+                Innovation Tracks
+              </span>
+              <h2 
+                className="text-4xl md:text-6xl font-bold tracking-tight text-[#FF5F00] comic-title"
+                style={{ fontFamily: 'var(--font-heading)' }}
+              >
+                Choose your arena.
               </h2>
+              <p className="text-[13px] text-neutral-400 mt-2 font-body font-bold">
+                Hover or Click a card below to reveal track descriptions and entry protocols.
+              </p>
             </div>
             <button
               onClick={() => onNavigate('schedule')}
-              className="text-xs font-semibold text-zinc-400 hover:text-emerald-400 flex items-center gap-1 transition-colors"
+              className="text-[13px] font-bold text-[#FF5F00] hover:text-[#FF8700] transition-colors cursor-pointer flex items-center gap-1.5 font-mono uppercase"
             >
-              View Judging Rubric <ChevronRight className="w-3.5 h-3.5" />
+              Judging Criteria <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {HACKATHON_TRACKS.map((track, idx) => {
-              const trackCount = stats.trackCounts[track.name] || 0;
-              return (
-                <div
-                  key={idx}
-                  id={`track-card-${idx}`}
-                  onClick={() => {
-                    onSelectTrack(track.name);
-                    onNavigate('register');
-                  }}
-                  className="group relative bg-[#111114] hover:bg-[#16161b] border border-white/10 hover:border-emerald-500/40 p-5 rounded-2xl transition-all cursor-pointer flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
-                        {idx === 0 && <BrainCircuit className="w-5 h-5" />}
-                        {idx === 1 && <Blocks className="w-5 h-5" />}
-                        {idx === 2 && <ShieldAlert className="w-5 h-5" />}
-                        {idx === 3 && <Activity className="w-5 h-5" />}
-                        {idx === 4 && <Cpu className="w-5 h-5" />}
-                        {idx === 5 && <Zap className="w-5 h-5" />}
-                      </div>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#18181b] border border-white/5 text-zinc-300">
-                        {trackCount} Teams
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-white group-hover:text-emerald-400 transition-colors mb-1.5">
-                      {track.name}
-                    </h3>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
-                      {track.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-emerald-400">
-                    <span>Select this track</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
-              );
-            })}
+          {/* Grid Layout of 3D cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            {HACKATHON_TRACKS.map((track, idx) => (
+              <TrackFlipCard
+                key={idx}
+                track={track}
+                idx={idx}
+                stats={stats}
+                onNavigate={onNavigate}
+                onSelectTrack={onSelectTrack}
+              />
+            ))}
           </div>
         </div>
       </div>
+
+    </div>
+  );
+};
+
+// Sub-component: 3D Flip Card for Tracks (strictly black/orange, no white)
+interface TrackFlipCardProps {
+  track: typeof HACKATHON_TRACKS[0];
+  idx: number;
+  stats: HackathonStats;
+  onNavigate: (tab: 'register' | 'team' | 'submit' | 'schedule') => void;
+  onSelectTrack: (track: TrackType) => void;
+}
+
+const TrackFlipCard: React.FC<TrackFlipCardProps> = ({
+  track,
+  idx,
+  stats,
+  onNavigate,
+  onSelectTrack,
+}) => {
+  const [isFlipped, setIsFlipped] = useState(false);
+  const trackCount = stats.trackCounts[track.name] || 0;
+
+  return (
+    <div
+      className="w-full h-[320px] flip-card-container cursor-pointer select-none"
+      onClick={() => setIsFlipped(!isFlipped)}
+      onMouseEnter={() => setIsFlipped(true)}
+      onMouseLeave={() => setIsFlipped(false)}
+    >
+      <motion.div
+        className="flip-card-inner w-full h-full"
+        animate={{ rotateY: isFlipped ? 180 : 0 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 22 }}
+      >
+        {/* Front Side */}
+        <div className="flip-card-front comic-card p-8 flex flex-col justify-between h-full border-3 border-[#FF5F00] shadow-[6px_6px_0px_#000] bg-[#0D0E12]">
+          <div>
+            <div className="flex items-center justify-between mb-4 border-b border-neutral-850 pb-3">
+              <span className="text-[12px] font-mono text-[#FF5F00] font-bold">
+                TRACK {String(idx + 1).padStart(2, '0')}
+              </span>
+              <span className="text-[11px] font-mono text-[#FFC599] font-bold bg-black px-2 py-0.5 border border-[#FF5F00]">
+                {trackCount} TEAMS
+              </span>
+            </div>
+            <h3
+              className="text-xl font-bold text-[#FFC599] tracking-wide mt-2"
+              style={{ fontFamily: 'var(--font-subheading)', textTransform: 'uppercase' }}
+            >
+              {track.name}
+            </h3>
+          </div>
+          <div className="text-[11px] font-mono text-neutral-500 uppercase tracking-widest font-bold">
+            Explore Details →
+          </div>
+        </div>
+
+        {/* Back Side */}
+        <div className="flip-card-back comic-card-orange p-6 flex flex-col justify-between h-full border-3 border-black shadow-[6px_6px_0px_#FFC599] bg-[#FF5F00]">
+          <div className="space-y-3">
+            <h4
+              className="text-lg font-bold text-black border-b border-black/30 pb-2"
+              style={{ fontFamily: 'var(--font-subheading)', textTransform: 'uppercase' }}
+            >
+              {track.name}
+            </h4>
+            <p className="text-[13px] text-black leading-relaxed font-body font-bold">
+              {track.description}
+            </p>
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation(); // Stop flipping
+              onSelectTrack(track.name);
+              onNavigate('register');
+            }}
+            className="w-full py-2.5 bg-black hover:bg-neutral-900 text-[#FF5F00] font-bold text-xs border-2 border-black transition-colors uppercase tracking-wider font-mono flex items-center justify-center gap-1.5"
+          >
+            Select Track
+            <ArrowRight className="w-3.5 h-3.5 text-[#FF5F00]" />
+          </button>
+        </div>
+      </motion.div>
     </div>
   );
 };

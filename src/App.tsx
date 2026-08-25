@@ -1,28 +1,99 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { RegistrationForm } from './components/RegistrationForm';
 import { TeamPassTicket } from './components/TeamPassTicket';
 import { ProjectSubmissionModal } from './components/ProjectSubmissionModal';
 import { AdminPortal } from './components/AdminPortal';
+import { JuryPortal } from './components/JuryPortal';
 import { HackathonScheduleRules } from './components/HackathonScheduleRules';
 import { TeamLoginModal } from './components/TeamLoginModal';
 import { LiveAnnouncementsBanner } from './components/LiveAnnouncementsBanner';
+import { SponsorsSection } from './components/SponsorsSection';
+import { FAQSection } from './components/FAQSection';
+import { BackgroundVeins } from './components/BackgroundVeins';
+import { CustomCursor } from './components/CustomCursor';
 import { Team, Announcement, HackathonStats, TrackType, PaymentStatus } from './types';
 import { INITIAL_TEAMS, INITIAL_ANNOUNCEMENTS } from './data/mockData';
-import { Terminal, Heart, Sparkles, Shield, Ticket, Send, Clock, BookOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import { useUser } from '@clerk/clerk-react';
 import { isAdminEmail } from './lib/clerk';
 
 export default function App() {
   const { user, isSignedIn } = useUser();
-  const [activeTab, setActiveTab] = useState<'home' | 'register' | 'team' | 'submit' | 'schedule' | 'admin'>('home');
+  const [activeTab, setActiveTab] = useState<
+    'home' | 'register' | 'team' | 'submit' | 'schedule' | 'admin' | 'jury' | 'faq'
+  >('home');
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
   const [announcements, setAnnouncements] = useState<Announcement[]>(INITIAL_ANNOUNCEMENTS);
   const [activeTeam, setActiveTeam] = useState<Team | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [selectedTrackForReg, setSelectedTrackForReg] = useState<TrackType>('AI & Machine Learning');
+
+  // Lenis smooth scrolling
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    });
+
+    function raf(time: number) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    return () => lenis.destroy();
+  }, []);
+
+  // Global Comic Click Particles/Bubbles Effect
+  useEffect(() => {
+    const isMobile = window.matchMedia('(pointer: coarse)').matches;
+    if (isMobile) return;
+
+    const words = ['POW!', 'BOOM!', 'BANG!', 'CODE!', 'BUILD!', 'HACK!', 'ORIGIN!', 'DATA!'];
+
+    const handleGlobalClick = (e: MouseEvent) => {
+      // Ignore click if scrollbar/margins
+      if (e.clientX > window.innerWidth - 12) return;
+
+      const randomWord = words[Math.floor(Math.random() * words.length)];
+      const bubble = document.createElement('div');
+      
+      bubble.innerText = randomWord;
+      bubble.className = "fixed pointer-events-none select-none z-[99999] text-[#FF5F00] font-black uppercase";
+      bubble.style.fontFamily = "var(--font-heading)";
+      bubble.style.left = `${e.clientX}px`;
+      bubble.style.top = `${e.clientY}px`;
+      bubble.style.fontSize = `${Math.random() * 8 + 14}px`;
+      bubble.style.textShadow = "2.5px 2.5px 0px #000000";
+      
+      const angle = (Math.random() - 0.5) * 40;
+      bubble.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(0)`;
+      bubble.style.transition = "all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+      bubble.style.opacity = "1";
+
+      document.body.appendChild(bubble);
+
+      // Force layout layout trigger for CSS transition transition
+      bubble.getBoundingClientRect();
+
+      requestAnimationFrame(() => {
+        bubble.style.transform = `translate(-50%, -160%) rotate(${angle + (Math.random() - 0.5) * 20}deg) scale(1.4)`;
+        bubble.style.opacity = "0";
+      });
+
+      setTimeout(() => {
+        bubble.remove();
+      }, 800);
+    };
+
+    window.addEventListener('mousedown', handleGlobalClick);
+    return () => window.removeEventListener('mousedown', handleGlobalClick);
+  }, []);
 
   // Sync Clerk authenticated user
   useEffect(() => {
@@ -39,7 +110,6 @@ export default function App() {
         localStorage.setItem('origin_active_admin', JSON.stringify(adminObj));
       }
 
-      // Check if user is leader/member of any team
       const matchedTeam = teams.find(
         (t) =>
           t.leader.email.toLowerCase() === email ||
@@ -54,7 +124,7 @@ export default function App() {
     }
   }, [isSignedIn, user, teams]);
 
-  // Load active team from localStorage on initial mount
+  // Load active team from localStorage
   useEffect(() => {
     (window as any).setActiveTabGlobal = setActiveTab;
     try {
@@ -70,12 +140,21 @@ export default function App() {
     }
   }, [teams]);
 
-  // Fetch teams & announcements from API on mount
+  // Fetch teams & announcements from API
   const fetchTeamsAndStats = async () => {
     try {
+      const safeJson = async (res: Response) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) {
+          const txt = await res.text();
+          throw new Error(`Invalid JSON response: ${txt.slice(0,100)}`);
+        }
+        return res.json();
+      };
       const [teamsRes, annRes] = await Promise.all([
-        fetch('/api/teams').then((r) => r.json()),
-        fetch('/api/announcements').then((r) => r.json()),
+        fetch('/api/teams').then(safeJson),
+        fetch('/api/announcements').then(safeJson),
       ]);
 
       if (teamsRes.success && teamsRes.teams) {
@@ -139,7 +218,6 @@ export default function App() {
     };
   }, [teams]);
 
-  // Handler: When a new team registers successfully
   const handleRegistrationSuccess = (newTeam: Team) => {
     setTeams((prev) => [newTeam, ...prev.filter((t) => t.id !== newTeam.id)]);
     setActiveTeam(newTeam);
@@ -147,13 +225,11 @@ export default function App() {
     setActiveTab('team');
   };
 
-  // Handler: When user submits or edits their 24-hour project
   const handleProjectSubmitted = (updatedTeam: Team) => {
     setTeams((prev) => prev.map((t) => (t.id === updatedTeam.id ? updatedTeam : t)));
     setActiveTeam(updatedTeam);
   };
 
-  // Handler: Admin updates a team status (payment, verification, checkin)
   const handleAdminUpdateTeamStatus = async (
     teamId: string,
     statusUpdate: {
@@ -163,7 +239,6 @@ export default function App() {
       notes?: string;
     }
   ) => {
-    // Optimistic local update
     setTeams((prev) =>
       prev.map((t) => (t.id === teamId ? { ...t, ...statusUpdate } : t))
     );
@@ -182,7 +257,6 @@ export default function App() {
     }
   };
 
-  // Handler: Admin scores a project
   const handleAdminScoreProject = async (
     teamId: string,
     scoreData: {
@@ -209,7 +283,6 @@ export default function App() {
     }
   };
 
-  // Handler: Admin deletes a team
   const handleAdminDeleteTeam = async (teamId: string) => {
     setTeams((prev) => prev.filter((t) => t.id !== teamId));
     if (activeTeam?.id === teamId) {
@@ -223,7 +296,6 @@ export default function App() {
     }
   };
 
-  // Handler: Admin sends broadcast announcement
   const handleAdminSendAnnouncement = async (
     title: string,
     message: string,
@@ -244,12 +316,25 @@ export default function App() {
     }
   };
 
+  // Scroll to top on tab change for dedicated sub-views
+  useEffect(() => {
+    if (activeTab !== 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [activeTab]);
+
   return (
-    <div className="min-h-screen bg-[#09090b] text-white flex flex-col selection:bg-emerald-500/30 selection:text-emerald-300">
-      {/* Live Announcement Ticker */}
+    <div className="relative min-h-screen bg-black text-white flex flex-col">
+      {/* Custom Trailing Cursor */}
+      <CustomCursor />
+
+      {/* Background Veins Canvas */}
+      <BackgroundVeins />
+
+      {/* Announcements */}
       <LiveAnnouncementsBanner announcements={announcements} />
 
-      {/* Main Navbar */}
+      {/* Navbar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -259,60 +344,92 @@ export default function App() {
         onOpenLogin={() => setIsLoginModalOpen(true)}
       />
 
-      {/* Main View Router */}
+      {/* Main content */}
       <main className="flex-1">
-        {activeTab === 'home' && (
-          <>
-            <HeroSection
-              stats={stats}
-              onNavigate={(tab) => setActiveTab(tab)}
-              onSelectTrack={(track) => setSelectedTrackForReg(track)}
-            />
-            <HackathonScheduleRules />
-          </>
-        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            {activeTab === 'home' && (
+              <>
+                <HeroSection
+                  stats={stats}
+                  onNavigate={(tab) => setActiveTab(tab)}
+                  onSelectTrack={(track) => setSelectedTrackForReg(track)}
+                />
+                <HackathonScheduleRules />
+                <FAQSection />
+              </>
+            )}
 
-        {activeTab === 'register' && (
-          <RegistrationForm
-            selectedTrack={selectedTrackForReg}
-            onRegisteredSuccess={handleRegistrationSuccess}
-            onSwitchToLogin={() => setIsLoginModalOpen(true)}
-          />
-        )}
+            {activeTab === 'register' && (
+              <RegistrationForm
+                selectedTrack={selectedTrackForReg}
+                onRegisteredSuccess={handleRegistrationSuccess}
+                onSwitchToLogin={() => setIsLoginModalOpen(true)}
+              />
+            )}
 
-        {activeTab === 'team' && (
-          <TeamPassTicket
-            team={activeTeam}
-            onNavigateToSubmit={() => setActiveTab('submit')}
-            onSwitchTeamLogin={() => setIsLoginModalOpen(true)}
-            onRefreshTeamData={fetchTeamsAndStats}
-          />
-        )}
+            {activeTab === 'team' && (
+              <TeamPassTicket
+                team={activeTeam}
+                onNavigateToSubmit={() => setActiveTab('submit')}
+                onSwitchTeamLogin={() => setIsLoginModalOpen(true)}
+                onRefreshTeamData={fetchTeamsAndStats}
+              />
+            )}
 
-        {activeTab === 'submit' && (
-          <ProjectSubmissionModal
-            team={activeTeam}
-            onProjectSubmitted={handleProjectSubmitted}
-            onSwitchToTeamLogin={() => setIsLoginModalOpen(true)}
-          />
-        )}
+            {activeTab === 'submit' && (
+              <ProjectSubmissionModal
+                team={activeTeam}
+                onProjectSubmitted={handleProjectSubmitted}
+                onSwitchToTeamLogin={() => setIsLoginModalOpen(true)}
+              />
+            )}
 
-        {activeTab === 'schedule' && <HackathonScheduleRules />}
+            {activeTab === 'schedule' && (
+              <>
+                <div className="pt-16" />
+                <HackathonScheduleRules />
+                <SponsorsSection />
+              </>
+            )}
 
-        {activeTab === 'admin' && (
-          <AdminPortal
-            teams={teams}
-            announcements={announcements}
-            onUpdateTeamStatus={handleAdminUpdateTeamStatus}
-            onScoreProject={handleAdminScoreProject}
-            onDeleteTeam={handleAdminDeleteTeam}
-            onSendAnnouncement={handleAdminSendAnnouncement}
-            onRefreshData={fetchTeamsAndStats}
-          />
-        )}
+            {activeTab === 'faq' && (
+              <>
+                <div className="pt-16" />
+                <FAQSection />
+              </>
+            )}
+
+            {activeTab === 'admin' && (
+              <AdminPortal
+                teams={teams}
+                announcements={announcements}
+                onUpdateTeamStatus={handleAdminUpdateTeamStatus}
+                onScoreProject={handleAdminScoreProject}
+                onDeleteTeam={handleAdminDeleteTeam}
+                onSendAnnouncement={handleAdminSendAnnouncement}
+                onRefreshData={fetchTeamsAndStats}
+              />
+            )}
+
+            {activeTab === 'jury' && (
+              <JuryPortal
+                teams={teams}
+                onScoreProject={handleAdminScoreProject}
+                onRefreshData={fetchTeamsAndStats}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
-      {/* Team Login / Look Up Modal */}
+      {/* Team Login Modal */}
       <TeamLoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
@@ -326,67 +443,110 @@ export default function App() {
         }}
       />
 
-      {/* Global Footer */}
-      <footer className="border-t border-white/10 bg-[#0c0c0e] py-10 mt-16 text-xs text-zinc-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#18181b] border border-white/10 flex items-center justify-center text-emerald-400">
-              <Terminal className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-serif font-bold text-white tracking-wider">
-                ORIGIN '26 OVERNIGHT HACKATHON
-              </span>
-              <p className="text-[11px] text-zinc-400">
-                Organized by Data Science Club • VIT Bhopal University
+      {/* Footer */}
+      <footer className="border-t-3 border-[#FF5F00] py-16 mt-24 bg-black relative z-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-8">
+            {/* Brand */}
+            <div className="md:col-span-4">
+              <div className="flex items-center gap-2 mb-4">
+                <span
+                  className="text-2xl font-bold tracking-wider text-[#FF5F00] comic-title bg-black px-4 py-1.5 border-2 border-[#FF5F00] shadow-[2px_2px_0px_#000]"
+                  style={{ fontFamily: 'var(--font-heading)' }}
+                >
+                  ORIGIN
+                </span>
+                <span className="w-2 h-2 rounded-full bg-[#FF5F00] mt-3" />
+              </div>
+              <p className="text-[13px] text-neutral-400 leading-relaxed max-w-xs font-body font-medium">
+                The flagship 24-hour overnight hackathon organized by the 
+                Data Science Club at VIT Bhopal University.
               </p>
             </div>
+
+            {/* Quick links */}
+            <div className="md:col-span-2">
+              <span className="text-[11px] font-mono text-neutral-500 uppercase tracking-widest block mb-4 font-bold">
+                Event
+              </span>
+              <div className="space-y-2.5">
+                {[
+                  { label: 'Overview', tab: 'home' as const },
+                  { label: 'Schedule', tab: 'schedule' as const },
+                  { label: 'FAQ', tab: 'faq' as const },
+                ].map((link) => (
+                  <button
+                    key={link.tab}
+                    onClick={() => setActiveTab(link.tab)}
+                    className="block text-[13px] text-neutral-400 hover:text-[#FF5F00] transition-colors cursor-pointer font-mono uppercase font-bold"
+                  >
+                    {link.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="md:col-span-2">
+              <span className="text-[11px] font-mono text-neutral-500 uppercase tracking-widest block mb-4 font-bold">
+                Participate
+              </span>
+              <div className="space-y-2.5">
+                {[
+                  { label: 'Register Team', tab: 'register' as const },
+                  { label: 'Digital ID Pass', tab: 'team' as const },
+                  { label: 'Submit Project', tab: 'submit' as const },
+                ].map((link) => (
+                  <button
+                    key={link.tab}
+                    onClick={() => setActiveTab(link.tab)}
+                    className="block text-[13px] text-neutral-400 hover:text-[#FF5F00] transition-colors cursor-pointer font-mono uppercase font-bold"
+                  >
+                    {link.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* CTA */}
+            <div className="md:col-span-4">
+              <span className="text-[11px] font-mono text-neutral-500 uppercase tracking-widest block mb-4 font-bold">
+                Ready to build?
+              </span>
+              <button
+                onClick={() => setActiveTab('register')}
+                className="btn-comic-primary text-[12px] mb-6 py-2.5 px-6"
+              >
+                Register Now
+                <ArrowRight className="w-3.5 h-3.5 text-[#000]" />
+              </button>
+              <div className="space-y-1.5 text-[12px] text-neutral-500 font-mono uppercase font-bold">
+                <p>
+                  <button
+                    onClick={() => setActiveTab('admin')}
+                    className="hover:text-[#FF5F00] cursor-pointer transition-colors"
+                  >
+                    Organiser Access →
+                  </button>
+                </p>
+                <p>
+                  <button
+                    onClick={() => setActiveTab('jury')}
+                    className="hover:text-[#FF5F00] cursor-pointer transition-colors"
+                  >
+                    Jury Access →
+                  </button>
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 font-medium text-zinc-400">
-            <button
-              onClick={() => setActiveTab('home')}
-              className="hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              Overview
-            </button>
-            <button
-              onClick={() => setActiveTab('schedule')}
-              className="hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              Timeline & Rules
-            </button>
-            <button
-              onClick={() => setActiveTab('register')}
-              className="hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              Register Team
-            </button>
-            <button
-              onClick={() => setActiveTab('team')}
-              className="hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              Digital ID Pass
-            </button>
-            <button
-              onClick={() => setActiveTab('submit')}
-              className="hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              Submit 24H Project
-            </button>
-          </div>
-
-          <div className="text-[11px] text-zinc-400 text-center md:text-right font-mono flex flex-col items-center md:items-end gap-1">
-            <span>24-Hour Code Freeze Protocol Active</span>
-            <div className="text-zinc-500">All submissions verified by DSC Jury</div>
-            <button
-              onClick={() => setActiveTab('admin')}
-              className="mt-1 text-[10px] text-zinc-600 hover:text-emerald-400/90 transition-colors flex items-center gap-1 cursor-pointer select-none font-sans"
-              title="Organiser & Jury Portal Access"
-            >
-              <Shield className="w-3 h-3 opacity-60" />
-              <span>Organiser Access</span>
-            </button>
+          <div className="mt-16 pt-6 border-t-2 border-dashed border-[#FF5F00]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span className="text-[12px] text-neutral-400 font-body font-medium">
+              © 2026 Data Science Club, VIT Bhopal University
+            </span>
+            <span className="text-[12px] text-neutral-500 font-mono font-bold uppercase tracking-wider">
+              24H Code Freeze Protocol
+            </span>
           </div>
         </div>
       </footer>

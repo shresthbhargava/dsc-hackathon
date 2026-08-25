@@ -1,306 +1,262 @@
-import React, { useState } from 'react';
-import {
-  Clock,
-  BookOpen,
-  Award,
-  HelpCircle,
-  ShieldCheck,
-  ChevronDown,
-  ChevronUp,
-  Flame,
-  CheckCircle2,
-  FileCode,
-  Globe,
-  FileText,
-  Video,
-} from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ChevronDown, ArrowRight } from 'lucide-react';
 import { HACKATHON_RULES, HACKATHON_SCHEDULE } from '../data/mockData';
 
-const FAQS = [
-  {
-    q: 'Who is eligible to participate in Origin Overnight Hackathon?',
-    a: 'Undergraduate and postgraduate students from any recognized university or college (including VIT Bhopal and external colleges) are eligible. Teams can consist of 1 to 4 participants.',
-  },
-  {
-    q: 'What is the format and duration of the event?',
-    a: 'It is a 24-hour non-stop overnight hackathon. Food, energy drinks, high-speed Wi-Fi, compute credits, and rest zones are provided at the campus venue.',
-  },
-  {
-    q: 'When and how do we submit our project?',
-    a: 'You must register first to receive your Team ID and Pass. Once registered, access the "Submit Project" tab on this website anytime before the 11:00 AM code freeze deadline with your GitHub repo, live deployment link, and pitch slides.',
-  },
-  {
-    q: 'Can we build on pre-existing projects or code written before the hackathon?',
-    a: 'No. All project code must be developed strictly during the 24-hour hacking window. You are free to use open-source frameworks, packages, and public APIs with proper attribution in your README.',
-  },
-  {
-    q: 'How does payment verification and the Digital ID Pass work?',
-    a: 'Upon registering and uploading your UPI transaction UTR / receipt screenshot, the DSC Admin team verifies the entry and issues your verified digital ID badge with QR code for venue gate entry and food coupons.',
-  },
-];
-
 export const HackathonScheduleRules: React.FC = () => {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [subTab, setSubTab] = useState<'timeline' | 'rules' | 'rubric' | 'faq'>('timeline');
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rubricOpen, setRubricOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.gsap-tl-item',
+        { opacity: 0, x: -20 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.5,
+          stagger: 0.06,
+          ease: 'power2.out',
+        }
+      );
+    }, sectionRef);
+    return () => ctx.revert();
+  }, []);
+
+  const rubricItems = [
+    { name: 'Innovation & Originality', pts: 20, desc: 'Novelty of the solution, distinct market positioning, and creative problem-solving.' },
+    { name: 'Technical Complexity', pts: 20, desc: 'Architecture depth, algorithmic efficiency, pipeline quality, and API integrations.' },
+    { name: 'UI/UX & User Delight', pts: 20, desc: 'Intuitive workflows, visual polish, responsiveness, accessibility, and error handling.' },
+    { name: 'Pitch & Demonstration', pts: 20, desc: '3-minute live pitch delivery, answering jury questions, and a functioning MVP.' },
+    { name: 'Real-World Impact', pts: 20, desc: 'Viability, scalability, social impact potential, and business feasibility.' },
+  ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      {/* Top Header */}
-      <div className="text-center max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono mb-3">
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>HACKATHON HANDBOOK & TIMELINE</span>
+    <section id="timeline-section" ref={sectionRef} className="py-24 border-t-3 border-[#FF5F00] bg-black">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-16">
+          <span className="text-[13px] font-mono text-[#FF5F00] uppercase tracking-wider block mb-2 font-bold">
+            24-Hour Schedule
+          </span>
+          <h2
+            className="text-4xl md:text-6xl font-bold tracking-tight text-[#FF5F00] comic-title max-w-2xl"
+            style={{ fontFamily: 'var(--font-heading)' }}
+          >
+            Check-in to awards. Every hour mapped.
+          </h2>
         </div>
-        <h2 className="text-3xl sm:text-4xl font-serif font-bold text-white tracking-tight">
-          Rules, Schedule & Submission Guidelines
-        </h2>
-        <p className="text-zinc-400 text-sm mt-2">
-          Everything you need to know about the 24-hour sprint milestones, judging criteria, code freeze, and event regulations.
-        </p>
-      </div>
 
-      {/* Switcher */}
-      <div className="flex items-center justify-center">
-        <div className="bg-[#111114] p-1.5 rounded-2xl border border-white/10 flex items-center gap-1 text-xs font-semibold">
-          <button
-            onClick={() => setSubTab('timeline')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-              subTab === 'timeline'
-                ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>24H Timeline</span>
-          </button>
+        {/* Two-column: sticky heading + timeline */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+          {/* Left sticky column */}
+          <div className="lg:col-span-4">
+            <div className="lg:sticky lg:top-24 space-y-6">
+              <div className="comic-card p-6 bg-[#0D0E12] border-3 border-[#FF5F00] shadow-[5px_5px_0px_#000] space-y-3">
+                <h3
+                  className="text-xl font-bold text-[#FF5F00] font-subheading uppercase"
+                >
+                  Venue & Logistics
+                </h3>
+                <p className="text-[13px] text-neutral-300 leading-relaxed font-body font-bold">
+                  Auditorium AB02, VIT Bhopal University. High-speed Wi-Fi, 
+                  power at every desk, continuous meals, energy drinks, and designated sleep zones.
+                </p>
+              </div>
 
-          <button
-            onClick={() => setSubTab('rules')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-              subTab === 'rules'
-                ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Rules & Conduct</span>
-          </button>
+              {/* Venue photo card */}
+              <div className="comic-card overflow-hidden h-48 border-3 border-[#FF5F00] shadow-[5px_5px_0px_#000]">
+                <img
+                  src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80"
+                  alt="VIT Bhopal Auditorium"
+                  className="w-full h-full object-cover"
+                />
+              </div>
 
-          <button
-            onClick={() => setSubTab('rubric')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-              subTab === 'rubric'
-                ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Award className="w-3.5 h-3.5" />
-            <span>Judging Rubric</span>
-          </button>
-
-          <button
-            onClick={() => setSubTab('faq')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-              subTab === 'faq'
-                ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>FAQ</span>
-          </button>
-        </div>
-      </div>
-
-      {/* SUBTAB 1: 24-HOUR TIMELINE */}
-      {subTab === 'timeline' && (
-        <div className="bg-[#111114] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-white/10">
-            <h3 className="text-xl font-serif font-bold text-white flex items-center gap-2">
-              <Clock className="w-5 h-5 text-emerald-400" />
-              <span>Official 24-Hour Hackathon Schedule</span>
-            </h3>
-            <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-full border border-emerald-500/30">
-              Live Synchronized
-            </span>
+              {/* Status List */}
+              <div className="comic-card p-4 border-3 border-[#FF5F00] bg-black divide-y-2 divide-[#FF5F00] text-xs font-mono font-bold">
+                <div className="flex justify-between py-3">
+                  <span className="text-neutral-500">WI-FI & POWER</span>
+                  <span className="text-[#FF5F00]">UNLIMITED ✓</span>
+                </div>
+                <div className="flex justify-between py-3">
+                  <span className="text-neutral-500">MEALS</span>
+                  <span className="text-[#FFC599]">DINNER & BREAKFAST</span>
+                </div>
+                <div className="flex justify-between py-3">
+                  <span className="text-neutral-500">REST ZONES</span>
+                  <span className="text-[#FFC599]">AVAILABLE 24H</span>
+                </div>
+                <div className="flex justify-between py-3">
+                  <span className="text-neutral-500">COMPUTE CREDITS</span>
+                  <span className="text-[#FF5F00]">GPU CREDITS PROVIDED</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-2 sm:before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-emerald-500 before:via-emerald-400/50 before:to-zinc-800">
+          {/* Right: Timeline */}
+          <div className="lg:col-span-8 space-y-5 relative pl-5 sm:pl-10">
+            {/* Vertical connector track line */}
+            <div className="absolute left-[15px] sm:left-[24px] top-6 bottom-6 w-1 border-l-3 border-dashed border-[#FF5F00]/25 z-0" />
+
             {HACKATHON_SCHEDULE.map((item, idx) => {
               const isActive = item.phase === 'active';
               const isPast = item.phase === 'past';
 
               return (
-                <div key={idx} className="relative group">
-                  {/* Timeline Dot */}
-                  <div
-                    className={`absolute -left-[27px] sm:-left-[35px] top-1.5 w-4 h-4 rounded-full border-2 transition-transform ${
-                      isActive
-                        ? 'bg-emerald-400 border-white shadow-lg shadow-emerald-400/50 scale-125'
-                        : isPast
-                        ? 'bg-zinc-700 border-zinc-500'
-                        : 'bg-[#111114] border-zinc-600'
-                    }`}
-                  />
+                <div
+                  key={idx}
+                  className={`gsap-tl-item comic-card p-5 bg-[#0D0E12] border-3 flex gap-6 items-center transition-all relative z-10 ${
+                    isActive 
+                      ? 'border-[#FF5F00] shadow-[6px_6px_0px_#000]' 
+                      : isPast 
+                      ? 'opacity-30 border-neutral-900' 
+                      : 'border-[#FF5F00] shadow-[4px_4px_0px_#000]'
+                  }`}
+                >
+                  {/* Timeline indicator node physically placed on the line */}
+                  {isActive && (
+                    <div className="absolute left-[-23px] sm:-left-[30px] top-1/2 -translate-y-1/2 z-20">
+                      <span className="absolute w-4.5 h-4.5 rounded-full bg-[#FF5F00] border-2 border-black animate-ping" />
+                      <span className="relative block w-4.5 h-4.5 rounded-full bg-[#FF5F00] border-3 border-black" />
+                    </div>
+                  )}
 
-                  <div
-                    className={`p-4 rounded-2xl border transition-all ${
-                      isActive
-                        ? 'bg-[#18181b] border-emerald-500/50 shadow-md'
-                        : 'bg-[#18181b]/50 border-white/10 hover:border-white/20'
-                    }`}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-xs font-mono font-extrabold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/20">
-                          {item.time}
-                        </span>
-                        <h4 className="text-sm font-serif font-bold text-white">
-                          {item.title}
-                        </h4>
-                      </div>
+                  {/* Time Badge (No white) */}
+                  <div className="w-24 shrink-0 font-mono text-[11px] font-bold text-center bg-black border-2 border-[#FF5F00] py-1.5 px-2 text-[#FF5F00] shadow-[2px_2px_0px_#000]">
+                    {item.time}
+                  </div>
 
+                  {/* Content */}
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-3 mb-1">
+                      <h4
+                        className={`text-[15px] font-bold font-subheading uppercase ${isActive ? 'text-[#FF5F00]' : 'text-[#FFC599]'}`}
+                      >
+                        {item.title}
+                      </h4>
                       {isActive && (
-                        <span className="text-[10px] font-mono font-bold text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-500/20 animate-pulse flex items-center gap-1 w-fit">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                          CURRENT PHASE
+                        <span className="text-[9px] font-mono font-bold bg-[#FF5F00] text-black px-1.5 py-0.5 border border-black uppercase tracking-wider animate-pulse">
+                          Active Phase
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-400">{item.desc}</p>
+                    <p className="text-[13px] text-neutral-450 leading-relaxed font-body font-bold">
+                      {item.desc}
+                    </p>
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
-      )}
 
-      {/* SUBTAB 2: RULES & CONDUCT */}
-      {subTab === 'rules' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {HACKATHON_RULES.map((rule, idx) => (
-            <div
-              key={idx}
-              className="bg-[#111114] border border-white/10 p-5 sm:p-6 rounded-2xl space-y-2 hover:border-emerald-500/30 transition-colors"
+        {/* Rules & Rubric Expandables */}
+        <div className="mt-24 space-y-4">
+          
+          {/* Rules Panel */}
+          <div className="comic-card border-3 border-[#FF5F00] bg-[#0D0E12] shadow-[5px_5px_0px_#000]">
+            <button
+              onClick={() => setRulesOpen(!rulesOpen)}
+              className="w-full p-6 flex items-center justify-between cursor-pointer group"
             >
-              <div className="flex items-center gap-2 text-white font-serif font-bold text-base">
-                <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs font-mono font-bold border border-emerald-500/20">
-                  0{idx + 1}
-                </span>
-                <h4>{rule.title}</h4>
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed pl-8">
-                {rule.detail}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* SUBTAB 3: JUDGING RUBRIC */}
-      {subTab === 'rubric' && (
-        <div className="bg-[#111114] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6">
-          <div className="border-b border-white/10 pb-4">
-            <h3 className="text-xl font-serif font-bold text-white">
-              Official Jury Evaluation Criteria (100 Points Total)
-            </h3>
-            <p className="text-xs text-zinc-400 mt-1">
-              All projects will be graded blindly by industry leaders and academic mentors on these five 20-point pillars.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="p-5 bg-[#18181b] rounded-2xl border border-white/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-serif font-bold text-white">1. Innovation & Originality</span>
-                <span className="font-mono text-emerald-400 font-bold text-xs">20 Pts</span>
-              </div>
-              <p className="text-xs text-zinc-400">
-                Novelty of the solution, distinct market positioning, and creative problem-solving approach.
-              </p>
-            </div>
-
-            <div className="p-5 bg-[#18181b] rounded-2xl border border-white/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-serif font-bold text-white">2. Technical Complexity</span>
-                <span className="font-mono text-emerald-400 font-bold text-xs">20 Pts</span>
-              </div>
-              <p className="text-xs text-zinc-400">
-                Model training, architectural depth, algorithmic efficiency, pipeline cleanliness, and API integrations.
-              </p>
-            </div>
-
-            <div className="p-5 bg-[#18181b] rounded-2xl border border-white/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-serif font-bold text-white">3. UI/UX & User Delight</span>
-                <span className="font-mono text-emerald-400 font-bold text-xs">20 Pts</span>
-              </div>
-              <p className="text-xs text-zinc-400">
-                Intuitive user workflows, visual polish, responsiveness, accessibility, and error handling.
-              </p>
-            </div>
-
-            <div className="p-5 bg-[#18181b] rounded-2xl border border-white/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-serif font-bold text-white">4. Pitch & Demonstration</span>
-                <span className="font-mono text-emerald-400 font-bold text-xs">20 Pts</span>
-              </div>
-              <p className="text-xs text-zinc-400">
-                3-minute live pitch delivery, answering jury questions crisply, and a functioning live demo without crashes.
-              </p>
-            </div>
-
-            <div className="p-5 bg-[#18181b] rounded-2xl border border-white/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-serif font-bold text-white">5. Real-World Impact</span>
-                <span className="font-mono text-emerald-400 font-bold text-xs">20 Pts</span>
-              </div>
-              <p className="text-xs text-zinc-400">
-                Viability, scalability, social impact potential, and business feasibility beyond the hackathon.
-              </p>
-            </div>
-
-            <div className="p-5 bg-[#18181b] rounded-2xl border border-emerald-500/30 flex flex-col justify-center text-center">
-              <span className="text-xs font-mono text-emerald-400 font-bold uppercase">Total Prize Pool</span>
-              <span className="text-2xl font-bold text-white font-mono mt-1">₹1,50,000</span>
-              <span className="text-[10px] text-zinc-400 mt-1">Plus Cloud Credits & Direct Interviews</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SUBTAB 4: FAQS */}
-      {subTab === 'faq' && (
-        <div className="space-y-4 max-w-4xl mx-auto">
-          {FAQS.map((faq, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={idx}
-                className="bg-[#111114] border border-white/10 rounded-2xl overflow-hidden transition-colors"
+              <h3
+                className="text-xl md:text-2xl font-bold text-[#FFC599] font-subheading group-hover:text-[#FF5F00] transition-colors uppercase"
               >
-                <button
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 text-sm font-serif font-bold text-white hover:text-emerald-400 transition-colors cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-emerald-400 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
-                  )}
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 text-xs text-zinc-400 leading-relaxed border-t border-white/10 pt-3">
-                    {faq.a}
+                Rules & Code of Conduct
+              </h3>
+              <ChevronDown
+                className={`w-6 h-6 text-[#FF5F00] transition-transform duration-300 ${
+                  rulesOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {rulesOpen && (
+              <div className="p-6 border-t-3 border-[#FF5F00] grid grid-cols-1 md:grid-cols-2 gap-6 bg-black">
+                {HACKATHON_RULES.map((rule, idx) => (
+                  <div key={idx} className="flex gap-4 p-4 border-2 border-[#FF5F00] bg-[#0D0E12] shadow-[3px_3px_0px_#000]">
+                    <span
+                      className="text-xl font-mono font-extrabold text-[#FF5F00] shrink-0"
+                    >
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <div>
+                      <h4
+                        className="text-[14px] font-bold text-[#FFC599] mb-1 font-subheading uppercase"
+                      >
+                        {rule.title}
+                      </h4>
+                      <p className="text-[12px] text-neutral-400 leading-relaxed font-body">
+                        {rule.detail}
+                      </p>
+                    </div>
                   </div>
-                )}
+                ))}
               </div>
-            );
-          })}
+            )}
+          </div>
+
+          {/* Judging Rubric Panel */}
+          <div className="comic-card border-3 border-[#FF5F00] bg-[#0D0E12] shadow-[5px_5px_0px_#000]">
+            <button
+              onClick={() => setRubricOpen(!rubricOpen)}
+              className="w-full p-6 flex items-center justify-between cursor-pointer group"
+            >
+              <h3
+                className="text-xl md:text-2xl font-bold text-[#FFC599] font-subheading group-hover:text-[#FF5F00] transition-colors uppercase"
+              >
+                Judging Criteria — 100 Points
+              </h3>
+              <ChevronDown
+                className={`w-6 h-6 text-[#FF5F00] transition-transform duration-300 ${
+                  rubricOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {rubricOpen && (
+              <div className="p-6 border-t-3 border-[#FF5F00] bg-black">
+                <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-6">
+                  {rubricItems.map((item, idx) => (
+                    <div key={idx} className="comic-card p-5 bg-[#0D0E12] border-3 border-[#FF5F00] shadow-[4px_4px_0px_#000]">
+                      <div className="flex items-baseline justify-between mb-3 pb-2 border-b border-neutral-850">
+                        <span
+                          className="text-3xl font-extrabold text-[#FF5F00] font-subheading"
+                        >
+                          {item.pts}
+                        </span>
+                        <span className="text-[10px] font-mono text-neutral-400 font-bold uppercase">pts</span>
+                      </div>
+                      <h4
+                        className="text-[13px] font-bold text-[#FFC599] mb-2 font-subheading uppercase"
+                      >
+                        {item.name}
+                      </h4>
+                      <p className="text-[12px] text-neutral-400 leading-relaxed font-body">
+                        {item.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                
+                <div className="mt-6 flex items-center justify-between py-4 px-6 border-3 border-black bg-[#FF5F00] text-black">
+                  <span className="text-[13px] font-mono font-bold uppercase">Total Prize Pool</span>
+                  <span
+                    className="text-3xl font-extrabold font-subheading"
+                  >
+                    ₹1,50,000+
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      )}
-    </div>
+      </div>
+    </section>
   );
 };
